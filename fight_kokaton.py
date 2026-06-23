@@ -3,6 +3,7 @@ import random
 import sys
 import time
 import pygame as pg
+import math
 
 
 WIDTH = 1100  # ゲームウィンドウの幅
@@ -53,7 +54,7 @@ class Bird:
         self.img = __class__.imgs[(+5, 0)]
         self.rct: pg.Rect = self.img.get_rect()
         self.rct.center = xy
-
+        self.dire = (+5, 0)#追加向き
     def change_img(self, num: int, screen: pg.Surface):
         self.img = pg.transform.rotozoom(pg.image.load(f"fig/{num}.png"), 0, 0.9)
         screen.blit(self.img, self.rct)
@@ -68,6 +69,7 @@ class Bird:
         if check_bound(self.rct) != (True, True):
             self.rct.move_ip(-sum_mv[0], -sum_mv[1])
         if not (sum_mv[0] == 0 and sum_mv[1] == 0):
+            self.dire = tuple(sum_mv) #向き更新
             self.img = __class__.imgs[tuple(sum_mv)]
         screen.blit(self.img, self.rct)
 
@@ -81,11 +83,21 @@ class Beam:
         self.rct = self.img.get_rect()
         self.rct.centery = bird.rct.centery
         self.rct.left = bird.rct.right
-        self.vx, self.vy = +5, 0
+        self.vx, self.vy = bird.dire
+
+        si_ta = math.atan2(-self.vy, self.vx)
+        kakudo = math.degrees(si_ta)
+
+        img0 = pg.image.load("fig/beam.png")
+        self.img = pg.transform.rotozoom(img0, kakudo,1.0)
+        self.rct = self.img.get_rect()
+        bx = bird.rct.centerx + bird.rct.width * (self.vx / 5)
+        by = bird.rct.centery + bird.rct.height * (self.vy / 5)
+        self.rct.center = (bx,by)
 
     def update(self, screen: pg.Surface):
+        self.rct.move_ip(self.vx, self.vy)
         if check_bound(self.rct) == (True, True):
-            self.rct.move_ip(self.vx, self.vy)
             screen.blit(self.img, self.rct)
 
 
@@ -117,7 +129,7 @@ def main():
     bg_img = pg.image.load("fig/pg_bg.jpg")
     bird = Bird((300, 200))
 
-    # ★複数爆弾を生成
+    # 複数爆弾を生成
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
 
     beam = None
@@ -133,7 +145,7 @@ def main():
 
         screen.blit(bg_img, [0, 0])
 
-        # ★こうかとん vs 爆弾
+        # こうかとん vs 爆弾
         for bomb in bombs:
             if bird.rct.colliderect(bomb.rct):
         # ゲームオーバー時に、こうかとん画像を切り替え、
@@ -146,13 +158,12 @@ def main():
                 time.sleep(1)
                 return
 
-        # ★ビーム vs 爆弾
+        # ビーム vs 爆弾
         if beam is not None:
             for i, bomb in enumerate(bombs):
                 if beam.rct.colliderect(bomb.rct):
                     bird.change_img(6, screen)
                     pg.display.update()
-                    time.sleep(0.5)
                     bombs[i] = None
                     beam = None
                     break
