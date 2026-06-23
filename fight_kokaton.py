@@ -133,62 +133,73 @@ def main():
     bg_img = pg.image.load("fig/pg_bg.jpg")
     bird = Bird((300, 200))
 
-    # ★複数爆弾を生成
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
-
-    beam = None
+    beams = []  # 複数ビーム
     clock = pg.time.Clock()
     tmr = 0
     score = Score()
+
     while True:
         for event in pg.event.get():
             if event.type == pg.QUIT:
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
-                beam = Beam(bird)
+                beams.append(Beam(bird))  # ビーム追加
 
         screen.blit(bg_img, [0, 0])
 
         # こうかとん vs 爆弾
         for bomb in bombs:
             if bird.rct.colliderect(bomb.rct):
-        # ゲームオーバー時に、こうかとん画像を切り替え、
                 fonto = pg.font.Font(None, 80)
                 txt = fonto.render("Game Over", True, (255, 0, 0))
                 screen.blit(txt, [WIDTH/2-150, HEIGHT/2])
-
                 bird.change_img(8, screen)
                 pg.display.update()
                 time.sleep(1)
                 return
 
-        # ビーム vs 爆弾
-        if beam is not None:
-            for i, bomb in enumerate(bombs):
+        # ビーム vs 爆弾（複数対応）
+        for bi, beam in enumerate(beams):
+            if beam is None:
+                continue
+            for bj, bomb in enumerate(bombs):
+                if bomb is None:
+                    continue
                 if beam.rct.colliderect(bomb.rct):
+
+                    # 喜び画像
                     bird.change_img(6, screen)
                     pg.display.update()
-                    time.sleep(0.5)
 
+                    # スコア加算
                     score.score += 1
 
-                    bombs[i] = None
-                    beam = None
+                    # 爆弾とビームを消す
+                    bombs[bj] = None
+                    beams[bi] = None
                     break
 
-        # None を除去して爆弾リストを更新
+        # None を除去
         bombs = [b for b in bombs if b is not None]
+        beams = [b for b in beams if b is not None]
 
+        # 画面外ビームを削除
+        beams = [b for b in beams if check_bound(b.rct) == (True, True)]
+
+        # こうかとん更新
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
 
-        if beam is not None:
+        # ビーム更新
+        for beam in beams:
             beam.update(screen)
 
-        # 複数爆弾の update
+        # 爆弾更新
         for bomb in bombs:
             bomb.update(screen)
-        
+
+        # スコア表示
         score.update(screen)
 
         pg.display.update()
