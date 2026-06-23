@@ -110,6 +110,22 @@ class Bomb:
         self.rct.move_ip(self.vx, self.vy)
         screen.blit(self.img, self.rct)
 
+class Score:
+    def __init__(self):
+        self.fonto = pg.font.Font(None, 50)
+        self.color = (0, 0, 255)
+        self.score = 0
+        # 最初の文字列Surface
+        self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)
+        self.rect = self.img.get_rect()
+        self.rect.center = (100, HEIGHT - 50)
+
+    def update(self, screen: pg.Surface):
+        # 現在のスコアで文字列Surfaceを作り直す
+        self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)
+        # 描画
+        screen.blit(self.img, self.rect)
+
 
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
@@ -123,7 +139,7 @@ def main():
     beam = None
     clock = pg.time.Clock()
     tmr = 0
-
+    score = Score()
     while True:
         for event in pg.event.get():
             if event.type == pg.QUIT:
@@ -133,7 +149,7 @@ def main():
 
         screen.blit(bg_img, [0, 0])
 
-        # ★こうかとん vs 爆弾
+        # こうかとん vs 爆弾
         for bomb in bombs:
             if bird.rct.colliderect(bomb.rct):
         # ゲームオーバー時に、こうかとん画像を切り替え、
@@ -146,13 +162,16 @@ def main():
                 time.sleep(1)
                 return
 
-        # ★ビーム vs 爆弾
+        # ビーム vs 爆弾
         if beam is not None:
             for i, bomb in enumerate(bombs):
                 if beam.rct.colliderect(bomb.rct):
                     bird.change_img(6, screen)
                     pg.display.update()
                     time.sleep(0.5)
+
+                    score.score += 1
+
                     bombs[i] = None
                     beam = None
                     break
@@ -169,6 +188,8 @@ def main():
         # 複数爆弾の update
         for bomb in bombs:
             bomb.update(screen)
+        
+        score.update(screen)
 
         pg.display.update()
         tmr += 1
