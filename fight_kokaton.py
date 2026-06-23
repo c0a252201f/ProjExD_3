@@ -78,23 +78,28 @@ class Beam:
     """
     こうかとんが放つビームに関するクラス
     """
-    def __init__(self, bird:"Bird"):
-        self.img = pg.image.load(f"fig/beam.png")
-        self.rct = self.img.get_rect()
-        self.rct.centery = bird.rct.centery
-        self.rct.left = bird.rct.right
+    def __init__(self, bird: "Bird"):
+        # 1. こうかとんの移動向き（速度ベクトル）を取得
         self.vx, self.vy = bird.dire
 
+        # 2. 速度からビームの回転角度を計算
         si_ta = math.atan2(-self.vy, self.vx)
         kakudo = math.degrees(si_ta)
 
+        # 3. 画像を1回だけ読み込み、角度に合わせて回転させる
         img0 = pg.image.load("fig/beam.png")
-        self.img = pg.transform.rotozoom(img0, kakudo,1.0)
+        self.img = pg.transform.rotozoom(img0, kakudo, 1.0)
+        
+        # 4. 回転後の画像からRectを取得し、出現位置を計算してセット
         self.rct = self.img.get_rect()
         bx = bird.rct.centerx + bird.rct.width * (self.vx / 5)
         by = bird.rct.centery + bird.rct.height * (self.vy / 5)
-        self.rct.center = (bx,by)
+        self.rct.center = (bx, by)
 
+    def update(self, screen: pg.Surface):
+        self.rct.move_ip(self.vx, self.vy)
+        if check_bound(self.rct) == (True, True):
+            screen.blit(self.img, self.rct)
     def update(self, screen: pg.Surface):
         self.rct.move_ip(self.vx, self.vy)
         if check_bound(self.rct) == (True, True):
