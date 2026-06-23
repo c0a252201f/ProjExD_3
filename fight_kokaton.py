@@ -136,6 +136,11 @@ def main():
         # ★こうかとん vs 爆弾
         for bomb in bombs:
             if bird.rct.colliderect(bomb.rct):
+        # ゲームオーバー時に、こうかとん画像を切り替え、
+                fonto = pg.font.Font(None, 80)
+                txt = fonto.render("Game Over", True, (255, 255, 255))
+                screen.blit(txt, [WIDTH/2-150, HEIGHT/2])
+
                 bird.change_img(8, screen)
                 pg.display.update()
                 time.sleep(1)
