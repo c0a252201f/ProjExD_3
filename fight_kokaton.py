@@ -110,6 +110,26 @@ class Bomb:
         self.rct.move_ip(self.vx, self.vy)
         screen.blit(self.img, self.rct)
 
+class Explosion:
+    def __init__(self, center: tuple[int, int]):
+        img0 = pg.image.load("fig/explosion.gif")
+        img1 = pg.transform.flip(img0, True, False)
+        self.imgs = [img0, img1]
+
+        self.rct = img0.get_rect()
+        self.rct.center = center
+
+        self.life = 20  # 爆発が続くフレーム数
+        self.count = 0  # 画像切り替え用
+
+    def update(self, screen: pg.Surface):
+        if self.life > 0:
+            # 画像を交互に切り替える
+            img = self.imgs[(self.count // 2) % 2]
+            screen.blit(img, self.rct)
+            self.count += 1
+            self.life -= 1
+
 
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
@@ -117,10 +137,11 @@ def main():
     bg_img = pg.image.load("fig/pg_bg.jpg")
     bird = Bird((300, 200))
 
-    # ★複数爆弾を生成
+    # 複数爆弾を生成
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
 
     beam = None
+    explosions = []  # 爆発エフェクト用リスト
     clock = pg.time.Clock()
     tmr = 0
 
@@ -133,7 +154,7 @@ def main():
 
         screen.blit(bg_img, [0, 0])
 
-        # ★こうかとん vs 爆弾
+        # こうかとん vs 爆弾
         for bomb in bombs:
             if bird.rct.colliderect(bomb.rct):
         # ゲームオーバー時に、こうかとん画像を切り替え、
@@ -146,13 +167,13 @@ def main():
                 time.sleep(1)
                 return
 
-        # ★ビーム vs 爆弾
+        # ビーム vs 爆弾
         if beam is not None:
             for i, bomb in enumerate(bombs):
                 if beam.rct.colliderect(bomb.rct):
                     bird.change_img(6, screen)
                     pg.display.update()
-                    time.sleep(0.5)
+                    explosions.append(Explosion(bomb.rct.center))
                     bombs[i] = None
                     beam = None
                     break
@@ -169,6 +190,11 @@ def main():
         # 複数爆弾の update
         for bomb in bombs:
             bomb.update(screen)
+        
+        # 爆発エフェクト更新（life > 0 のものだけ残す）
+        explosions = [ex for ex in explosions if ex.life > 0]
+        for ex in explosions:
+            ex.update(screen)
 
         pg.display.update()
         tmr += 1
