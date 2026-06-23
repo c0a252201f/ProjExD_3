@@ -125,6 +125,25 @@ class Score:
         self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)
         # 描画
         screen.blit(self.img, self.rect)
+class Explosion:
+    def __init__(self, center: tuple[int, int]):
+        img0 = pg.image.load("fig/explosion.gif")
+        img1 = pg.transform.flip(img0, True, False)
+        self.imgs = [img0, img1]
+
+        self.rct = img0.get_rect()
+        self.rct.center = center
+
+        self.life = 20  # 爆発が続くフレーム数
+        self.count = 0  # 画像切り替え用
+
+    def update(self, screen: pg.Surface):
+        if self.life > 0:
+            # 画像を交互に切り替える
+            img = self.imgs[(self.count // 2) % 2]
+            screen.blit(img, self.rct)
+            self.count += 1
+            self.life -= 1
 
 
 def main():
@@ -135,6 +154,11 @@ def main():
 
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
     beams = []  # 複数ビーム
+    # 複数爆弾を生成
+    bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
+
+    beam = None
+    explosions = []  # 爆発エフェクト用リスト
     clock = pg.time.Clock()
     tmr = 0
     score = Score()
@@ -166,6 +190,9 @@ def main():
             for bj, bomb in enumerate(bombs):
                 if bomb is None:
                     continue
+        # ビーム vs 爆弾
+        if beam is not None:
+            for i, bomb in enumerate(bombs):
                 if beam.rct.colliderect(bomb.rct):
 
                     # 喜び画像
@@ -178,6 +205,9 @@ def main():
                     # 爆弾とビームを消す
                     bombs[bj] = None
                     beams[bi] = None
+                    explosions.append(Explosion(bomb.rct.center))
+                    bombs[i] = None
+                    beam = None
                     break
 
         # None を除去
@@ -198,6 +228,11 @@ def main():
         # 爆弾更新
         for bomb in bombs:
             bomb.update(screen)
+        
+        # 爆発エフェクト更新（life > 0 のものだけ残す）
+        explosions = [ex for ex in explosions if ex.life > 0]
+        for ex in explosions:
+            ex.update(screen)
 
         # スコア表示
         score.update(screen)
